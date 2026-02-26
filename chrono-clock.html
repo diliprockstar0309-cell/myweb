@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHRONO — Interactive Clock</title>
+  <style>
+/* ═══════════════════════════════════════════════
+   CHRONO — Retro-Futuristic Clock UI
+   Theme: Sci-fi terminal / deep space
+═══════════════════════════════════════════════ */
+
+:root {
+  --bg:           #04070f;
+  --bg2:          #080e1c;
+  --surface:      rgba(0, 220, 255, 0.04);
+  --border:       rgba(0, 220, 255, 0.15);
+  --accent:       #00dcff;
+  --accent2:      #00ff9d;
+  --accent3:      #ff3e6c;
+  --text:         #c8e8ff;
+  --text-dim:     rgba(200, 232, 255, 0.45);
+  --glow:         0 0 20px rgba(0, 220, 255, 0.4);
+  --glow-s:       0 0 8px rgba(0, 220, 255, 0.6);
+  --font-display: 'Orbitron', monospace;
+  --font-mono:    'Share Tech Mono', monospace;
+  --radius:       12px;
+  --transition:   all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="light"] {
+  --bg:     #f0f4ff;
+  --bg2:    #e4ecff;
+  --surface: rgba(0, 100, 180, 0.05);
+  --border: rgba(0, 100, 180, 0.2);
+  --accent: #005fcc;
+  --accent2: #007a45;
+  --accent3: #cc0033;
+  --text:   #0a1a3a;
+  --text-dim: rgba(10, 26, 58, 0.5);
+  --glow:   0 0 20px rgba(0, 95, 204, 0.2);
+  --glow-s: 0 0 8px rgba(0, 95, 204, 0.3);
+}
+
+/* ─── Reset ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* ─── Particles Canvas ─── */
+#particles {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+/* ─── Header ─── */
+.header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.2rem 2rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(4, 7, 15, 0.8);
+  backdrop-filter: blur(12px);
+}
+
+[data-theme="light"] .header {
+  background: rgba(240, 244, 255, 0.85);
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.3rem;
+  letter-spacing: 0.3em;
+  color: var(--accent);
+  text-shadow: var(--glow-s);
+}
+
+.dot { color: var(--accent2); }
+
+.controls { display: flex; gap: 0.6rem; }
+
+.btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: var(--glow-s);
+}
+
+/* ─── Tabs ─── */
+.tabs {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  padding: 0.9rem 1.5rem;
+  cursor: pointer;
+  transition: var(--transition);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.tab:hover { color: var(--text); }
+
+.tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  text-shadow: var(--glow-s);
+}
+
+/* ─── Main Content ─── */
+.main {
+  position: relative;
+  z-index: 5;
+  min-height: calc(100vh - 120px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+.tab-content { display: none; width: 100%; }
+.tab-content.active { display: flex; justify-content: center; }
+
+/* ═══ CLOCK TAB ═══ */
+.clock-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4rem;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 900px;
+}
+
+/* ─── Analog Clock ─── */
+.analog-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.analog-clock {
+  width: min(340px, 90vw);
+  height: min(340px, 90vw);
+  filter: drop-shadow(0 0 30px rgba(0, 220, 255, 0.25));
+  animation: float 6s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-8px); }
+}
+
+.clock-face { width: 100%; height: 100%; }
+
+.ring {
+  fill: none;
+  stroke: var(--accent);
+}
+
+.outer-ring {
+  stroke-width: 2;
+  opacity: 0.8;
+  stroke-dasharray: 4 6;
+  animation: spin 60s linear infinite;
+  transform-origin: 150px 150px;
+}
+
+.inner-ring {
+  stroke-width: 1;
+  opacity: 0.3;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.hand {
+  stroke-linecap: round;
+  transition: none;
+}
+
+.hour-hand {
+  stroke: var(--text);
+  stroke-width: 5;
+  filter: drop-shadow(0 0 4px rgba(200,232,255,0.6));
+}
+
+.minute-hand {
+  stroke: var(--accent);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 6px var(--accent));
+}
+
+.second-hand {
+  stroke: var(--accent3);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 8px var(--accent3));
+}
+
+.center-dot {
+  fill: var(--accent);
+  filter: drop-shadow(0 0 6px var(--accent));
+}
+
+.center-inner { fill: var(--bg); }
+
+/* Tick marks & numbers — set via JS */
+.tick-major { stroke: var(--accent); stroke-width: 2; opacity: 0.9; }
+.tick-minor { stroke: var(--text-dim); stroke-width: 1; opacity: 0.5; }
+
+.hour-num {
+  fill: var(--text-dim);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* ─── Digital Clock ─── */
+.digital-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  position: relative;
+  padding: 2.5rem 3rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+/* Scanline effect */
+.digital-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 2px,
+    rgba(0,220,255,0.015) 2px,
+    rgba(0,220,255,0.015) 4px
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.scanline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(to right, transparent, var(--accent), transparent);
+  opacity: 0.4;
+  animation: scan 3s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+@keyframes scan {
+  0%   { top: 0; opacity: 0.4; }
+  100% { top: 100%; opacity: 0; }
+}
+
+.digital-clock {
+  position: relative;
+  z-index: 3;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: baseline;
+  gap: 0.05em;
+  line-height: 1;
+}
+
+.colon {
+  animation: blink 1s step-end infinite;
+  color: var(--accent2);
+  opacity: 1;
+}
+
+@keyframes blink {
+  50% { opacity: 0.1; }
+}
+
+.ampm {
+  font-size: 0.35em;
+  color: var(--accent2);
+  margin-left: 0.2em;
+  text-shadow: 0 0 8px var(--accent2);
+  letter-spacing: 0.1em;
+}
+
+.date-display {
+  position: relative;
+  z-index: 3;
+  font-family: var(--font-display);
+  font-size: clamp(0.7rem, 2vw, 0.9rem);
+  color: var(--text);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.timezone-display {
+  position: relative;
+  z-index: 3;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  border: 1px solid var(--border);
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+}
+
+/* ═══ WORLD CLOCKS ═══ */
+.world-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.2rem;
+  width: 100%;
+  max-width: 900px;
+  padding: 1rem;
+}
+
+.world-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  transition: var(--transition);
+  cursor: default;
+}
+
+.world-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(0,220,255,0.05) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.world-card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+  transform: translateY(-3px);
+}
+
+.city-name {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: var(--accent2);
+  margin-bottom: 0.5rem;
+  text-shadow: 0 0 8px var(--accent2);
+}
+
+.world-time {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: var(--glow-s);
+  letter-spacing: 0.05em;
+  margin-bottom: 0.3rem;
+}
+
+.world-date {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  margin-bottom: 0.3rem;
+}
+
+.tz-offset {
+  font-size: 0.65rem;
+  color: var(--accent3);
+  letter-spacing: 0.05em;
+}
+
+/* ═══ UTILITY TABS (Stopwatch / Timer / Alarm) ═══ */
+.utility-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 560px;
+  padding: 1rem;
+}
+
+.big-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 10vw, 5rem);
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  letter-spacing: 0.08em;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem 2.5rem;
+  width: 100%;
+}
+
+.ms {
+  font-size: 0.45em;
+  color: var(--accent2);
+  opacity: 0.8;
+}
+
+.btn-row {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.btn-lg {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  padding: 0.75rem 1.8rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: var(--transition);
+  min-width: 100px;
+}
+
+.btn-lg:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: var(--glow-s);
+}
+
+.btn-lg.active-btn {
+  background: rgba(0, 220, 255, 0.1);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: var(--glow-s);
+}
+
+.btn-lg.danger {
+  border-color: var(--accent3);
+  color: var(--accent3);
+}
+
+/* ─── Lap list ─── */
+.lap-list {
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.lap-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; } }
+
+.lap-num { color: var(--text-dim); }
+.lap-time { color: var(--accent); font-family: var(--font-display); font-weight: 700; }
+.lap-delta { color: var(--accent2); font-size: 0.72rem; }
+
+/* ─── Timer ─── */
+.timer-inputs {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.time-input-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.time-input-group input {
+  width: 80px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 0.5rem;
+  border-radius: 8px;
+  outline: none;
+  transition: var(--transition);
+}
+
+.time-input-group input:focus {
+  border-color: var(--accent);
+  box-shadow: var(--glow-s);
+}
+
+.time-input-group label {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 0.2em;
+}
+
+.input-sep {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--accent2);
+  margin-bottom: 1.1rem;
+}
+
+/* Remove number input arrows */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+input[type=number] { -moz-appearance: textfield; }
+
+.timer-progress {
+  width: 100%;
+  height: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.timer-bar {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(to right, var(--accent2), var(--accent));
+  border-radius: 3px;
+  transform-origin: left;
+  transition: width 0.5s linear;
+}
+
+/* ─── Alarm ─── */
+.alarm-set {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+}
+
+.alarm-input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 0.75rem 1.5rem;
+  border-radius: 10px;
+  outline: none;
+  width: 100%;
+  max-width: 320px;
+  transition: var(--transition);
+}
+
+.alarm-input:focus { border-color: var(--accent); box-shadow: var(--glow-s); }
+
+.alarm-label-input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  outline: none;
+  width: 100%;
+  max-width: 320px;
+  transition: var(--transition);
+  letter-spacing: 0.05em;
+}
+
+.alarm-label-input::placeholder { color: var(--text-dim); }
+.alarm-label-input:focus { border-color: var(--accent2); }
+
+.alarm-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 280px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.alarm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  animation: fadeIn 0.2s ease;
+}
+
+.alarm-item.triggered {
+  border-color: var(--accent3);
+  animation: alarmPulse 0.5s ease infinite alternate;
+}
+
+@keyframes alarmPulse {
+  from { box-shadow: none; }
+  to   { box-shadow: 0 0 20px var(--accent3); }
+}
+
+.alarm-time-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.alarm-time-val {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+}
+
+.alarm-label-val {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+
+.alarm-item-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.toggle-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+}
+
+.toggle-switch input { display: none; }
+
+.slider {
+  position: absolute;
+  inset: 0;
+  background: var(--border);
+  border-radius: 11px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.slider::before {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: var(--text-dim);
+  border-radius: 50%;
+  top: 3px;
+  left: 3px;
+  transition: var(--transition);
+}
+
+.toggle-switch input:checked + .slider { background: rgba(0,220,255,0.3); }
+.toggle-switch input:checked + .slider::before {
+  transform: translateX(18px);
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+
+.delete-btn {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  transition: var(--transition);
+}
+
+.delete-btn:hover { color: var(--accent3); border-color: var(--accent3); }
+
+.alarm-status {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  color: var(--accent3);
+  min-height: 1.5em;
+  text-align: center;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 700px) {
+  .clock-wrapper { flex-direction: column; gap: 2rem; }
+  .header { padding: 1rem; }
+  .logo { font-size: 1rem; }
+  .digital-container { padding: 1.5rem 1.5rem; }
+  .big-display { padding: 1rem 1.2rem; }
+}
+
+</style>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Background particles -->
+  <canvas id="particles"></canvas>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="logo">CHRONO<span class="dot">.</span></div>
+    <div class="controls">
+      <button id="formatToggle" class="btn" title="Toggle 12/24h">12H</button>
+      <button id="soundToggle" class="btn" title="Toggle tick sound">🔇</button>
+      <button id="themeToggle" class="btn" title="Toggle theme">☀️</button>
+    </div>
+  </header>
+
+  <!-- Tab Navigation -->
+  <nav class="tabs">
+    <button class="tab active" data-tab="clock">CLOCK</button>
+    <button class="tab" data-tab="world">WORLD</button>
+    <button class="tab" data-tab="stopwatch">STOPWATCH</button>
+    <button class="tab" data-tab="timer">TIMER</button>
+    <button class="tab" data-tab="alarm">ALARM</button>
+  </nav>
+
+  <main class="main">
+
+    <!-- ═══ CLOCK TAB ═══ -->
+    <section class="tab-content active" id="tab-clock">
+      <div class="clock-wrapper">
+
+        <!-- Analog Clock -->
+        <div class="analog-container">
+          <div class="analog-clock" id="analogClock">
+            <svg class="clock-face" viewBox="0 0 300 300">
+              <!-- Outer ring -->
+              <circle cx="150" cy="150" r="145" class="ring outer-ring"/>
+              <circle cx="150" cy="150" r="135" class="ring inner-ring"/>
+
+              <!-- Tick marks -->
+              <g id="ticks"></g>
+
+              <!-- Hour numbers -->
+              <g id="hourNums"></g>
+
+              <!-- Hands -->
+              <line id="hourHand"   x1="150" y1="150" x2="150" y2="80"  class="hand hour-hand"/>
+              <line id="minuteHand" x1="150" y1="150" x2="150" y2="55"  class="hand minute-hand"/>
+              <line id="secondHand" x1="150" y1="165" x2="150" y2="45"  class="hand second-hand"/>
+
+              <!-- Center dot -->
+              <circle cx="150" cy="150" r="6" class="center-dot"/>
+              <circle cx="150" cy="150" r="3" class="center-inner"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Digital Display -->
+        <div class="digital-container">
+          <div class="digital-clock" id="digitalClock">
+            <span id="hours">00</span>
+            <span class="colon" id="colon1">:</span>
+            <span id="minutes">00</span>
+            <span class="colon" id="colon2">:</span>
+            <span id="seconds">00</span>
+            <span class="ampm" id="ampm"></span>
+          </div>
+
+          <div class="date-display" id="dateDisplay"></div>
+          <div class="timezone-display" id="timezoneDisplay"></div>
+
+          <div class="scanline"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ═══ WORLD CLOCKS TAB ═══ -->
+    <section class="tab-content" id="tab-world">
+      <div class="world-grid">
+        <div class="world-card" data-tz="America/New_York" data-city="NEW YORK">
+          <div class="city-name">NEW YORK</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+        <div class="world-card" data-tz="Europe/London" data-city="LONDON">
+          <div class="city-name">LONDON</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+        <div class="world-card" data-tz="Europe/Paris" data-city="PARIS">
+          <div class="city-name">PARIS</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+        <div class="world-card" data-tz="Asia/Dubai" data-city="DUBAI">
+          <div class="city-name">DUBAI</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+        <div class="world-card" data-tz="Asia/Tokyo" data-city="TOKYO">
+          <div class="city-name">TOKYO</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+        <div class="world-card" data-tz="Australia/Sydney" data-city="SYDNEY">
+          <div class="city-name">SYDNEY</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ STOPWATCH TAB ═══ -->
+    <section class="tab-content" id="tab-stopwatch">
+      <div class="utility-container">
+        <div class="big-display" id="swDisplay">00:00:00<span class="ms">.000</span></div>
+        <div class="btn-row">
+          <button class="btn-lg" id="swStart">START</button>
+          <button class="btn-lg" id="swLap">LAP</button>
+          <button class="btn-lg" id="swReset">RESET</button>
+        </div>
+        <div class="lap-list" id="lapList"></div>
+      </div>
+    </section>
+
+    <!-- ═══ COUNTDOWN TIMER TAB ═══ -->
+    <section class="tab-content" id="tab-timer">
+      <div class="utility-container">
+        <div class="timer-inputs">
+          <div class="time-input-group">
+            <input type="number" id="timerH" min="0" max="99" value="0" placeholder="0"/>
+            <label>HH</label>
+          </div>
+          <span class="input-sep">:</span>
+          <div class="time-input-group">
+            <input type="number" id="timerM" min="0" max="59" value="5" placeholder="5"/>
+            <label>MM</label>
+          </div>
+          <span class="input-sep">:</span>
+          <div class="time-input-group">
+            <input type="number" id="timerS" min="0" max="59" value="0" placeholder="0"/>
+            <label>SS</label>
+          </div>
+        </div>
+        <div class="big-display" id="timerDisplay">00:05:00</div>
+        <div class="timer-progress">
+          <div class="timer-bar" id="timerBar"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-lg" id="timerStart">START</button>
+          <button class="btn-lg" id="timerReset">RESET</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ ALARM TAB ═══ -->
+    <section class="tab-content" id="tab-alarm">
+      <div class="utility-container">
+        <div class="alarm-set">
+          <input type="time" id="alarmInput" class="alarm-input" />
+          <input type="text" id="alarmLabel" class="alarm-label-input" placeholder="Alarm label (optional)" />
+          <button class="btn-lg" id="addAlarm">+ ADD ALARM</button>
+        </div>
+        <div class="alarm-list" id="alarmList"></div>
+        <div class="alarm-status" id="alarmStatus"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+/**
+ * CHRONO — Interactive Digital & Analog Clock
+ * Pure Vanilla JS | No external libraries
+ */
+
+// ═══ STATE ═══
+const state = {
+  is24h: false,
+  isDark: true,
+  soundOn: false,
+  swRunning: false,
+  swStartTime: 0,
+  swElapsed: 0,
+  swInterval: null,
+  swLaps: [],
+  timerRunning: false,
+  timerTotal: 0,
+  timerRemaining: 0,
+  timerInterval: null,
+  alarms: [],
+  alarmCheckInterval: null,
+  tickCtx: null,
+  lastSecond: -1,
+};
+
+// ═══ AUDIO CONTEXT (for tick sound) ═══
+let audioCtx = null;
+
+function createTick() {
+  if (!state.soundOn) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.06);
+  osc.start(audioCtx.currentTime);
+  osc.stop(audioCtx.currentTime + 0.06);
+}
+
+function playAlarmSound() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const times = [0, 0.15, 0.30, 0.45, 0.60];
+  times.forEach(offset => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime + offset);
+    gain.gain.setValueAtTime(0.1, audioCtx.currentTime + offset);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + offset + 0.12);
+    osc.start(audioCtx.currentTime + offset);
+    osc.stop(audioCtx.currentTime + offset + 0.12);
+  });
+}
+
+// ═══ ANALOG CLOCK SETUP ═══
+function buildAnalogFace() {
+  const ticksG = document.getElementById('ticks');
+  const numsG = document.getElementById('hourNums');
+  const cx = 150, cy = 150, r = 128;
+
+  // Generate 60 tick marks
+  for (let i = 0; i < 60; i++) {
+    const angle = (i / 60) * 2 * Math.PI - Math.PI / 2;
+    const isMajor = i % 5 === 0;
+    const inner = isMajor ? r - 14 : r - 7;
+    const x1 = cx + Math.cos(angle) * inner;
+    const y1 = cy + Math.sin(angle) * inner;
+    const x2 = cx + Math.cos(angle) * r;
+    const y2 = cy + Math.sin(angle) * r;
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+    line.setAttribute('class', isMajor ? 'tick-major' : 'tick-minor');
+    ticksG.appendChild(line);
+  }
+
+  // Generate hour numbers
+  for (let i = 1; i <= 12; i++) {
+    const angle = (i / 12) * 2 * Math.PI - Math.PI / 2;
+    const nr = r - 26;
+    const x = cx + Math.cos(angle) * nr;
+    const y = cy + Math.sin(angle) * nr;
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', x); text.setAttribute('y', y);
+    text.setAttribute('class', 'hour-num');
+    text.textContent = i;
+    numsG.appendChild(text);
+  }
+}
+
+function setHandAngle(id, deg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const cx = 150, cy = 150;
+  const rad = (deg - 90) * Math.PI / 180;
+  const lengths = { hourHand: 70, minuteHand: 95, secondHand: 105 };
+  const backLengths = { hourHand: 15, minuteHand: 15, secondHand: 20 };
+  const len = lengths[id];
+  const back = backLengths[id];
+  el.setAttribute('x2', cx + Math.cos(rad) * len);
+  el.setAttribute('y2', cy + Math.sin(rad) * len);
+  el.setAttribute('x1', cx - Math.cos(rad) * back);
+  el.setAttribute('y1', cy - Math.sin(rad) * back);
+}
+
+// ═══ MAIN CLOCK TICK ═══
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function updateClock() {
+  const now = new Date();
+  const h = now.getHours();
+  const m = now.getMinutes();
+  const s = now.getSeconds();
+  const ms = now.getMilliseconds();
+
+  // Tick sound
+  if (s !== state.lastSecond) {
+    createTick();
+    state.lastSecond = s;
+  }
+
+  // Smooth second hand (using ms)
+  const secDeg  = (s + ms / 1000) * 6;
+  const minDeg  = (m + (s + ms / 1000) / 60) * 6;
+  const hourDeg = ((h % 12) + m / 60) * 30;
+
+  setHandAngle('hourHand', hourDeg);
+  setHandAngle('minuteHand', minDeg);
+  setHandAngle('secondHand', secDeg);
+
+  // Digital clock
+  let displayH = h, ampm = '';
+  if (!state.is24h) {
+    ampm = h >= 12 ? 'PM' : 'AM';
+    displayH = h % 12 || 12;
+  }
+
+  document.getElementById('hours').textContent = pad(displayH);
+  document.getElementById('minutes').textContent = pad(m);
+  document.getElementById('seconds').textContent = pad(s);
+  document.getElementById('ampm').textContent = ampm;
+
+  // Date
+  const days = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  document.getElementById('dateDisplay').textContent =
+    `${days[now.getDay()]}  ·  ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+  // Timezone
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const offset = -now.getTimezoneOffset();
+  const sign = offset >= 0 ? '+' : '-';
+  const absOff = Math.abs(offset);
+  const offStr = `UTC${sign}${pad(Math.floor(absOff/60))}:${pad(absOff%60)}`;
+  document.getElementById('timezoneDisplay').textContent = `${tz}  ·  ${offStr}`;
+}
+
+// ═══ WORLD CLOCKS ═══
+function updateWorldClocks() {
+  const cards = document.querySelectorAll('.world-card');
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const now = new Date();
+
+  cards.forEach(card => {
+    const tz = card.dataset.tz;
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: !state.is24h,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+      }).formatToParts(now);
+
+      const get = (type) => parts.find(p => p.type === type)?.value || '';
+      const hour = get('hour'), minute = get('minute'), second = get('second');
+      const dayperiod = get('dayPeriod');
+      const year = get('year'), month = get('month'), day = get('day');
+
+      card.querySelector('.world-time').textContent =
+        `${hour}:${minute}:${second}${dayperiod ? ' ' + dayperiod : ''}`;
+
+      // Parse local date in that timezone
+      const localDate = new Date(now.toLocaleString('en-US', { timeZone: tz }));
+      card.querySelector('.world-date').textContent =
+        `${localDate.getDate()} ${months[localDate.getMonth()]} ${localDate.getFullYear()}`;
+
+      // UTC offset
+      const utcDate = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }));
+      const tzDate  = new Date(now.toLocaleString('en-US', { timeZone: tz }));
+      const diffMin = Math.round((tzDate - utcDate) / 60000);
+      const sign = diffMin >= 0 ? '+' : '-';
+      const abs = Math.abs(diffMin);
+      card.querySelector('.tz-offset').textContent =
+        `UTC${sign}${pad(Math.floor(abs/60))}:${pad(abs%60)}`;
+    } catch(e) {}
+  });
+}
+
+// ═══ STOPWATCH ═══
+function swFormatTime(ms) {
+  const h   = Math.floor(ms / 3600000);
+  const m   = Math.floor((ms % 3600000) / 60000);
+  const s   = Math.floor((ms % 60000) / 1000);
+  const mil = ms % 1000;
+  return `${pad(h)}:${pad(m)}:${pad(s)}<span class="ms">.${String(mil).padStart(3,'0')}</span>`;
+}
+
+function swTick() {
+  state.swElapsed = Date.now() - state.swStartTime;
+  document.getElementById('swDisplay').innerHTML = swFormatTime(state.swElapsed);
+}
+
+document.getElementById('swStart').addEventListener('click', function() {
+  if (!state.swRunning) {
+    state.swRunning = true;
+    state.swStartTime = Date.now() - state.swElapsed;
+    state.swInterval = setInterval(swTick, 16);
+    this.textContent = 'PAUSE';
+    this.classList.add('active-btn');
+  } else {
+    state.swRunning = false;
+    clearInterval(state.swInterval);
+    this.textContent = 'START';
+    this.classList.remove('active-btn');
+  }
+});
+
+document.getElementById('swLap').addEventListener('click', function() {
+  if (!state.swRunning && state.swElapsed === 0) return;
+  const lapTime = state.swElapsed;
+  const lastLap = state.swLaps.length ? state.swLaps[state.swLaps.length - 1].total : 0;
+  const delta = lapTime - lastLap;
+  state.swLaps.push({ total: lapTime, delta });
+  const list = document.getElementById('lapList');
+  const item = document.createElement('div');
+  item.className = 'lap-item';
+  item.innerHTML = `
+    <span class="lap-num">LAP ${state.swLaps.length}</span>
+    <span class="lap-time">${swFormatTime(lapTime).replace(/<[^>]+>/g,'')}</span>
+    <span class="lap-delta">+${swFormatTime(delta).replace(/<[^>]+>/g,'')}</span>
+  `;
+  list.prepend(item);
+});
+
+document.getElementById('swReset').addEventListener('click', function() {
+  clearInterval(state.swInterval);
+  state.swRunning = false;
+  state.swElapsed = 0;
+  state.swLaps = [];
+  document.getElementById('swDisplay').innerHTML = '00:00:00<span class="ms">.000</span>';
+  document.getElementById('lapList').innerHTML = '';
+  document.getElementById('swStart').textContent = 'START';
+  document.getElementById('swStart').classList.remove('active-btn');
+});
+
+// ═══ COUNTDOWN TIMER ═══
+function timerFormatTime(s) {
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${pad(h)}:${pad(m)}:${pad(sec)}`;
+}
+
+function timerTick() {
+  state.timerRemaining--;
+  document.getElementById('timerDisplay').textContent = timerFormatTime(state.timerRemaining);
+
+  const pct = state.timerTotal > 0 ? (state.timerRemaining / state.timerTotal) * 100 : 0;
+  document.getElementById('timerBar').style.width = pct + '%';
+
+  if (state.timerRemaining <= 0) {
+    clearInterval(state.timerInterval);
+    state.timerRunning = false;
+    document.getElementById('timerStart').textContent = 'START';
+    document.getElementById('timerStart').classList.remove('active-btn');
+    document.getElementById('timerDisplay').textContent = '00:00:00';
+    document.getElementById('timerDisplay').style.color = 'var(--accent3)';
+    playAlarmSound();
+    setTimeout(() => document.getElementById('timerDisplay').style.color = '', 2000);
+  }
+}
+
+document.getElementById('timerStart').addEventListener('click', function() {
+  if (!state.timerRunning) {
+    const h = parseInt(document.getElementById('timerH').value) || 0;
+    const m = parseInt(document.getElementById('timerM').value) || 0;
+    const s = parseInt(document.getElementById('timerS').value) || 0;
+    const total = h * 3600 + m * 60 + s;
+    if (total <= 0) return;
+    if (state.timerRemaining === 0) {
+      state.timerTotal = total;
+      state.timerRemaining = total;
+    }
+    state.timerRunning = true;
+    state.timerInterval = setInterval(timerTick, 1000);
+    this.textContent = 'PAUSE';
+    this.classList.add('active-btn');
+    document.getElementById('timerBar').style.width = '100%';
+  } else {
+    state.timerRunning = false;
+    clearInterval(state.timerInterval);
+    this.textContent = 'RESUME';
+    this.classList.remove('active-btn');
+  }
+});
+
+document.getElementById('timerReset').addEventListener('click', function() {
+  clearInterval(state.timerInterval);
+  state.timerRunning = false;
+  state.timerRemaining = 0;
+  state.timerTotal = 0;
+  document.getElementById('timerDisplay').textContent = '00:00:00';
+  document.getElementById('timerBar').style.width = '100%';
+  document.getElementById('timerStart').textContent = 'START';
+  document.getElementById('timerStart').classList.remove('active-btn');
+});
+
+// ═══ ALARM ═══
+function renderAlarms() {
+  const list = document.getElementById('alarmList');
+  list.innerHTML = '';
+  state.alarms.forEach((alarm, i) => {
+    const item = document.createElement('div');
+    item.className = 'alarm-item' + (alarm.triggered ? ' triggered' : '');
+    item.innerHTML = `
+      <div class="alarm-time-label">
+        <div class="alarm-time-val">${alarm.time}</div>
+        ${alarm.label ? `<div class="alarm-label-val">${alarm.label}</div>` : ''}
+      </div>
+      <div class="alarm-item-controls">
+        <label class="toggle-switch">
+          <input type="checkbox" ${alarm.active ? 'checked' : ''} data-index="${i}" class="alarm-toggle"/>
+          <span class="slider"></span>
+        </label>
+        <button class="delete-btn" data-index="${i}">✕</button>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+
+  // Events
+  list.querySelectorAll('.alarm-toggle').forEach(el => {
+    el.addEventListener('change', function() {
+      state.alarms[this.dataset.index].active = this.checked;
+    });
+  });
+
+  list.querySelectorAll('.delete-btn').forEach(el => {
+    el.addEventListener('click', function() {
+      state.alarms.splice(this.dataset.index, 1);
+      renderAlarms();
+    });
+  });
+}
+
+document.getElementById('addAlarm').addEventListener('click', function() {
+  const time = document.getElementById('alarmInput').value;
+  if (!time) return;
+  const label = document.getElementById('alarmLabel').value.trim();
+  state.alarms.push({ time, label, active: true, triggered: false });
+  renderAlarms();
+  document.getElementById('alarmLabel').value = '';
+});
+
+function checkAlarms() {
+  const now = new Date();
+  const hh = pad(now.getHours());
+  const mm = pad(now.getMinutes());
+  const currentTime = `${hh}:${mm}`;
+  const ss = now.getSeconds();
+
+  let anyTriggered = false;
+  state.alarms.forEach((alarm, i) => {
+    if (alarm.active && alarm.time === currentTime && ss < 5 && !alarm.triggered) {
+      alarm.triggered = true;
+      anyTriggered = true;
+      playAlarmSound();
+      document.getElementById('alarmStatus').textContent = `⏰ ALARM: ${alarm.time}${alarm.label ? ' — ' + alarm.label : ''}`;
+      renderAlarms();
+      setTimeout(() => {
+        alarm.triggered = false;
+        document.getElementById('alarmStatus').textContent = '';
+        renderAlarms();
+      }, 30000);
+    } else if (alarm.time !== currentTime) {
+      alarm.triggered = false;
+    }
+  });
+}
+
+// ═══ CONTROLS ═══
+document.getElementById('formatToggle').addEventListener('click', function() {
+  state.is24h = !state.is24h;
+  this.textContent = state.is24h ? '24H' : '12H';
+});
+
+document.getElementById('soundToggle').addEventListener('click', function() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  state.soundOn = !state.soundOn;
+  this.textContent = state.soundOn ? '🔊' : '🔇';
+});
+
+document.getElementById('themeToggle').addEventListener('click', function() {
+  state.isDark = !state.isDark;
+  document.documentElement.setAttribute('data-theme', state.isDark ? 'dark' : 'light');
+  this.textContent = state.isDark ? '☀️' : '🌙';
+});
+
+// ═══ TABS ═══
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    this.classList.add('active');
+    document.getElementById(`tab-${this.dataset.tab}`).classList.add('active');
+  });
+});
+
+// ═══ PARTICLES ═══
+function initParticles() {
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const particles = Array.from({ length: 80 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 1.5 + 0.3,
+    dx: (Math.random() - 0.5) * 0.3,
+    dy: (Math.random() - 0.5) * 0.3,
+    alpha: Math.random() * 0.5 + 0.1,
+  }));
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const isDark = document.documentElement.dataset.theme !== 'light';
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = isDark
+        ? `rgba(0, 220, 255, ${p.alpha})`
+        : `rgba(0, 95, 204, ${p.alpha * 0.5})`;
+      ctx.fill();
+      p.x += p.dx;
+      p.y += p.dy;
+      if (p.x < 0) p.x = canvas.width;
+      if (p.x > canvas.width) p.x = 0;
+      if (p.y < 0) p.y = canvas.height;
+      if (p.y > canvas.height) p.y = 0;
+    });
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+}
+
+// ═══ INIT ═══
+buildAnalogFace();
+initParticles();
+
+// Clock loop using rAF for smooth second hand, but world/alarm every second
+function loop() {
+  updateClock();
+  requestAnimationFrame(loop);
+}
+loop();
+
+// World clocks + alarm check at 1s intervals
+setInterval(() => {
+  updateWorldClocks();
+  checkAlarms();
+}, 1000);
+
+updateWorldClocks(); // initial
+
+</script>
+</body>
+</html>

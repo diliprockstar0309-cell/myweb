@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHRONO — Interactive Clock</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Background particles -->
+  <canvas id="particles"></canvas>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="logo">CHRONO<span class="dot">.</span></div>
+    <div class="controls">
+      <button id="formatToggle" class="btn" title="Toggle 12/24h">12H</button>
+      <button id="soundToggle" class="btn" title="Toggle tick sound">🔇</button>
+      <button id="themeToggle" class="btn" title="Toggle theme">☀️</button>
+    </div>
+  </header>
+
+  <!-- Tab Navigation -->
+  <nav class="tabs">
+    <button class="tab active" data-tab="clock">CLOCK</button>
+    <button class="tab" data-tab="world">WORLD</button>
+    <button class="tab" data-tab="stopwatch">STOPWATCH</button>
+    <button class="tab" data-tab="timer">TIMER</button>
+    <button class="tab" data-tab="alarm">ALARM</button>
+  </nav>
+
+  <main class="main">
+
+    <!-- ═══ CLOCK TAB ═══ -->
+    <section class="tab-content active" id="tab-clock">
+      <div class="clock-wrapper">
+
+        <!-- Analog Clock -->
+        <div class="analog-container">
+          <div class="analog-clock" id="analogClock">
+            <svg class="clock-face" viewBox="0 0 300 300">
+              <!-- Outer ring -->
+              <circle cx="150" cy="150" r="145" class="ring outer-ring"/>
+              <circle cx="150" cy="150" r="135" class="ring inner-ring"/>
+
+              <!-- Tick marks -->
+              <g id="ticks"></g>
+
+              <!-- Hour numbers -->
+              <g id="hourNums"></g>
+
+              <!-- Hands -->
+              <line id="hourHand"   x1="150" y1="150" x2="150" y2="80"  class="hand hour-hand"/>
+              <line id="minuteHand" x1="150" y1="150" x2="150" y2="55"  class="hand minute-hand"/>
+              <line id="secondHand" x1="150" y1="165" x2="150" y2="45"  class="hand second-hand"/>
+
+              <!-- Center dot -->
+              <circle cx="150" cy="150" r="6" class="center-dot"/>
+              <circle cx="150" cy="150" r="3" class="center-inner"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Digital Display -->
+        <div class="digital-container">
+          <div class="digital-clock" id="digitalClock">
+            <span id="hours">00</span>
+            <span class="colon" id="colon1">:</span>
+            <span id="minutes">00</span>
+            <span class="colon" id="colon2">:</span>
+            <span id="seconds">00</span>
+            <span class="ampm" id="ampm"></span>
+          </div>
+
+          <div class="date-display" id="dateDisplay"></div>
+          <div class="timezone-display" id="timezoneDisplay"></div>
+
+          <div class="scanline"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ═══ WORLD CLOCKS TAB ═══ -->
+    <section class="tab-content" id="tab-world">
+      <div class="world-grid">
+        <div class="world-card" data-tz="America/New_York" data-city="NEW YORK">
+          <div class="city-name">NEW YORK</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+        <div class="world-card" data-tz="Europe/London" data-city="LONDON">
+          <div class="city-name">LONDON</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+        <div class="world-card" data-tz="Europe/Paris" data-city="PARIS">
+          <div class="city-name">PARIS</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+        <div class="world-card" data-tz="Asia/Dubai" data-city="DUBAI">
+          <div class="city-name">DUBAI</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+        <div class="world-card" data-tz="Asia/Tokyo" data-city="TOKYO">
+          <div class="city-name">TOKYO</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+        <div class="world-card" data-tz="Australia/Sydney" data-city="SYDNEY">
+          <div class="city-name">SYDNEY</div>
+          <div class="world-time"></div>
+          <div class="world-date"></div>
+          <div class="tz-offset"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ STOPWATCH TAB ═══ -->
+    <section class="tab-content" id="tab-stopwatch">
+      <div class="utility-container">
+        <div class="big-display" id="swDisplay">00:00:00<span class="ms">.000</span></div>
+        <div class="btn-row">
+          <button class="btn-lg" id="swStart">START</button>
+          <button class="btn-lg" id="swLap">LAP</button>
+          <button class="btn-lg" id="swReset">RESET</button>
+        </div>
+        <div class="lap-list" id="lapList"></div>
+      </div>
+    </section>
+
+    <!-- ═══ COUNTDOWN TIMER TAB ═══ -->
+    <section class="tab-content" id="tab-timer">
+      <div class="utility-container">
+        <div class="timer-inputs">
+          <div class="time-input-group">
+            <input type="number" id="timerH" min="0" max="99" value="0" placeholder="0"/>
+            <label>HH</label>
+          </div>
+          <span class="input-sep">:</span>
+          <div class="time-input-group">
+            <input type="number" id="timerM" min="0" max="59" value="5" placeholder="5"/>
+            <label>MM</label>
+          </div>
+          <span class="input-sep">:</span>
+          <div class="time-input-group">
+            <input type="number" id="timerS" min="0" max="59" value="0" placeholder="0"/>
+            <label>SS</label>
+          </div>
+        </div>
+        <div class="big-display" id="timerDisplay">00:05:00</div>
+        <div class="timer-progress">
+          <div class="timer-bar" id="timerBar"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-lg" id="timerStart">START</button>
+          <button class="btn-lg" id="timerReset">RESET</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ ALARM TAB ═══ -->
+    <section class="tab-content" id="tab-alarm">
+      <div class="utility-container">
+        <div class="alarm-set">
+          <input type="time" id="alarmInput" class="alarm-input" />
+          <input type="text" id="alarmLabel" class="alarm-label-input" placeholder="Alarm label (optional)" />
+          <button class="btn-lg" id="addAlarm">+ ADD ALARM</button>
+        </div>
+        <div class="alarm-list" id="alarmList"></div>
+        <div class="alarm-status" id="alarmStatus"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
